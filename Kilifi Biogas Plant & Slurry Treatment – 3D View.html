@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kilifi Biogas Plant &amp; Slurry Treatment – 3D View</title>
+<style>
+:root{--bg:#eef2f6;--fg:#12203a;--mut:#5a6b85;--card:rgba(255,255,255,.94);--ac:#1f5fbf;--ln:#d5dde8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1620;--fg:#e8edf3;--mut:#9fb0c8;--card:rgba(20,29,42,.94);--ac:#6aa5ff;--ln:#2a3a52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1620;--fg:#e8edf3;--mut:#9fb0c8;--card:rgba(20,29,42,.94);--ac:#6aa5ff;--ln:#2a3a52;color-scheme:dark}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--ln);padding:10px 20px;padding-top:calc(10px + env(safe-area-inset-top,0px));backdrop-filter:blur(8px)}
+.b{font-weight:800;letter-spacing:.14em;color:var(--ac);font-size:15px}
+h1{margin:0;font-size:clamp(14px,2.2vw,22px);font-weight:700}
+.s{font-size:12px;color:var(--mut)}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 20px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--ln);backdrop-filter:blur(8px);font-size:12px}
+.lg span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;color:var(--mut)}
+.lg i{width:16px;height:4px;border-radius:2px;display:inline-block}
+.lg i.d{width:10px;height:10px;border-radius:3px}
+.bt button{margin-left:6px;padding:6px 12px;border:1px solid var(--ln);border-radius:999px;background:transparent;color:var(--fg);font-size:12px;cursor:pointer}
+.bt button:hover,.bt button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+</style></head><body>
+<canvas id="c"></canvas>
+<header><div><div class="b">OMIFLO</div><h1>Kilifi Biogas Plant &amp; Slurry Treatment – Complete System</h1></div>
+<div class="s">Sistema 480 digester plant (12 × 40 m³) feeding slurry treatment (10 m³/day, phases P1 / P2 / P3) · Digester plant to plan scale, treatment train indicative</div></header>
+<footer><div class="lg" id="lg"></div><div class="bt" id="bt"></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const dark=matchMedia('(prefers-color-scheme:dark)').matches,V=THREE.Vector3;
+const cv=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+const S=new THREE.Scene();S.background=new THREE.Color(dark?0x0f1620:0xeef2f6);S.fog=new THREE.Fog(S.background,160,340);
+const cam=new THREE.PerspectiveCamera(42,1,.1,600);cam.position.set(-38,62,92);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.target.set(-11,0,11);ctl.enableDamping=true;ctl.maxPolarAngle=1.45;ctl.autoRotateSpeed=.8;
+S.add(new THREE.HemisphereLight(0xffffff,dark?0x334455:0x99aabb,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-45,70,60);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:70,bottom:-70,near:1,far:240});sun.shadow.mapSize.set(3072,3072);sun.target.position.set(-12,0,12);S.add(sun.target,sun);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.08},o));
+const gh=c=>M(c,{transparent:true,opacity:.3});
+const P={1:'#1f5fbf',2:'#0e9488',3:'#d97706',0:'#7b8794',4:'#6d3fc0'};
+let ROOT=S;
+function put(m,x,y,z){m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;ROOT.add(m);return m}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,110),M(dark?0x17212d:0xe3e9e1,{roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.set(-12,-.05,12);ground.receiveShadow=true;S.add(ground);
+
+function label(id,sub,ph,x,y,z,k){
+  const c=document.createElement('canvas');c.width=400;c.height=104;const g=c.getContext('2d');
+  g.fillStyle='rgba(255,255,255,.96)';g.strokeStyle=P[ph];g.lineWidth=3;g.setLineDash(ph===0?[8,6]:[]);
+  g.beginPath();g.rect(3,3,394,98);g.fill();g.stroke();g.setLineDash([]);
+  g.fillStyle=P[ph];g.fillRect(3,3,12,98);
+  g.fillStyle='#12203a';g.font='bold 36px Inter,sans-serif';g.fillText(id,30,48);
+  g.fillStyle='#5a6b85';g.font='24px Inter,sans-serif';g.fillText(sub,30,82);
+  g.fillStyle=P[ph];g.font='bold 22px Inter,sans-serif';g.textAlign='right';g.fillText(ph===4?'DIG':ph?'P'+ph:'OPT',384,38);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+  s.scale.set(5*(k||1),1.3*(k||1),1);s.position.set(x,y,z);s.renderOrder=9;ROOT.add(s)}
+function zone(txt,x,z,w,d,col){
+  put(new THREE.Mesh(new THREE.BoxGeometry(w,.2,d),M(col,{roughness:.9})),x,.05,z);
+  const c=document.createElement('canvas');c.width=640;c.height=80;const g=c.getContext('2d');
+  g.fillStyle=dark?'#cfd9e8':'#3a4a66';g.font='bold 40px Inter,sans-serif';g.fillText(txt.toUpperCase(),6,56);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  p.rotation.x=-Math.PI/2;p.position.set(x-w/2+4.2,.2,z+d/2-.7);S.add(p)}
+const G=0xdfe5ec,ST=dark?0xaab6c6:0xc3ccd8,tint=a=>dark?0x1f2b3a:a;
+function box(id,sub,ph,x,z,w,d,h,col){put(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ph?M(col):gh(col)),x,h/2+.1,z);label(id,sub,ph,x,h+1.4,z)}
+function cyl(id,sub,ph,x,z,r,h,col,nl){put(new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40),ph?M(col):gh(col)),x,h/2+.1,z);if(!nl)label(id,sub,ph,x,h+1.4,z)}
+let flows=[];
+function pipe(pts,col,opt){
+  const m=opt?M(col,{transparent:true,opacity:.5}):M(col,{roughness:.35});let lens=[],T=0;
+  for(let i=0;i<pts.length;i++){
+    const a=new V(...pts[i]);
+    if(i<pts.length-1){const b=new V(...pts[i+1]),d=b.clone().sub(a),L=d.length();lens.push(L);T+=L;
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,L,12),m);c.position.copy(a).add(b).multiplyScalar(.5);
+      c.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());c.castShadow=true;ROOT.add(c)}
+    const j=new THREE.Mesh(new THREE.SphereGeometry(.15,12,12),m);j.position.copy(a);ROOT.add(j)}
+  if(opt)return;const n=Math.max(2,Math.round(T/5)),ps=[];
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.26,12,12),new THREE.MeshBasicMaterial({color:0xffffff}));ROOT.add(s);ps.push(s)}
+  flows.push({pts:pts.map(p=>new V(...p)),lens,T,ps})}
+
+/* Zones */
+zone('1 · Pre-treatment',6.2,0,17.4,9,tint(0xd6e2f2));
+zone('2 · Dewatering & conditioning',21.4,0,12.3,9,tint(0xd6ecea));
+zone('3 · Phytofix lagoons',18,14,18.4,9,tint(0xdcefd8));
+zone('4 · Filtration & disinfection',3,14,11.5,9,tint(0xf3e8cf));
+zone('5 · Storage & reuse',-8,17,7,15,tint(0xdde3f3));
+zone('Dosing & solids',19.5,-9.5,21,6.5,tint(0xeadcf0));
+
+/* Pre-treatment */
+box('SC-01','Coarse screen',1,0,0,4,3,2,G);
+cyl('ST-01','Settling tank',1,6,0,2.2,3.5,G);put(new THREE.Mesh(new THREE.ConeGeometry(2.2,1.2,40),M(G)),6,4.3,0);
+cyl('EQ-01','Equalisation & floc',1,12,0,2.6,3,G);
+/* Dewatering & conditioning */
+put(new THREE.Mesh(new THREE.BoxGeometry(6.4,.3,5.6),M(0x6b7480)),18,.25,0);
+[-1.7,0,1.7].forEach(o=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,5.4,28),M(0xe8e2cf));t.rotation.z=Math.PI/2;put(t,18,1.05,o)});
+label('FT-01 A/B/C','Geotextile dewatering',1,18,3.4,0);
+[-1.8,1.8].forEach(o=>cyl('','',1,24,o,1.5,3,G,1));label('CT-01 A/B','Conditioning tanks',1,24,4.6,0);
+/* Lagoons */
+[[24,'L-01',1],[18,'L-02',2],[12,'L-03',2]].forEach(([x,id,ph])=>{
+  put(new THREE.Mesh(new THREE.BoxGeometry(5.6,.4,6.4),M(0x7a8490)),x,.3,14);
+  put(new THREE.Mesh(new THREE.BoxGeometry(5.2,1.1,6),M(0x2c86c4,{transparent:true,opacity:.62})),x,.95,14);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j+=2){
+    put(new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,2.2),M(0x3b8f3b)),x+i*1.6,1.55,14+j*1.5);
+    for(let k=0;k<4;k++)put(new THREE.Mesh(new THREE.ConeGeometry(.13,.9,6),M(0x58b03a)),x+i*1.6-.5+k*.33,2.05,14+j*1.5)}
+  label(id,'Phytofix lagoon '+id.slice(-1),ph,x,3.9,14)});
+/* Filtration, disinfection, storage, reuse */
+cyl('SF-01','Rapid sand filter',2,6,14,1.4,3.5,0xd8c58e);
+box('CC-01','Chlorine contact',2,0,14,4,3,2,G);
+cyl('','',2,-8,12,2.1,2.5,0x4f86c0,1);cyl('','',3,-8,16.5,2.1,2.5,0x4f86c0,1);label('RES-01 A/B','Twin-cell reservoir',2,-8,4.4,14.2);
+box('P-03','Reuse pump',2,-8,22,1.6,1.6,1.2,0x444c58);
+put(new THREE.Mesh(new THREE.BoxGeometry(9,.12,7.5),M(0x58a63f)),0,.1,24.5);
+for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,7.5,6),M(0x111));l.rotation.x=Math.PI/2;put(l,-3.6+i*1.8,.25,24.5)}
+label('FIELD','Drip irrigation / fertigation',2,0,2.2,24.5);
+/* Optional */
+cyl('GAC-01','Activated carbon',0,6,22,1,2.4,0x666666);
+cyl('RWT-01','Refined-water tank',0,12,22,1.6,2.4,0x4f86c0);
+box('USE','Washdown / nursery',0,18,22,3,2.5,1.4,0x58a63f);
+cyl('SCR-01','Acid scrubber',0,30,-3,.9,3,0x666666);
+/* Dosing & solids */
+cyl('FL-01','Flocculant dosing',1,12,-9,.8,1.6,0xd36bd0);
+cyl('LD-01','Lime dosing',1,26,-9,.8,1.6,0xd36bd0);
+cyl('HD-01','Hypochlorite dosing',2,0,8,.8,1.6,0xd36bd0);
+box('BL-01','Air blower',1,20,-9,1.8,1.4,1.2,0x2fae55);
+box('CP-01','Compost pad',1,18,-15,6,3.4,.5,0x8a6a48);
+
+/* Piping */
+pipe([[-17.4,1.2,0],[0,1.2,0]],0x8a5a2b);
+pipe([[2,1.2,0],[6,1.2,0],[12,1.2,0],[18,1.2,0],[24,1.2,0]],0x2b59ff);
+pipe([[24,1.2,0],[24,1.2,14],[-8,1.2,14]],0x2b59ff);
+pipe([[-8,1.2,14],[-8,1.2,22],[0,1.2,22],[0,1.2,24.5]],0x2b59ff);
+pipe([[6,1.2,14],[6,1.2,22],[18,1.2,22]],0x999999,1);pipe([[24,3,0],[30,3,-3]],0x999999,1);
+pipe([[6,5,0],[6,5,-4.5],[18,5,-4.5],[18,2.2,-1.7]],0xff8c1a);
+pipe([[18,1.2,-1.7],[18,1.2,-13]],0xff8c1a);
+pipe([[18,5,-4.5],[24,5,-4.5],[24,3.2,-1.8]],0xff8c1a);
+pipe([[12,1.2,-9],[12,1.2,0]],0xe020d0);pipe([[26,1.2,-9],[26,1.2,-1.8],[24,1.2,-1.8]],0xe020d0);pipe([[0,1.2,8],[0,1.2,14]],0xe020d0);
+pipe([[20,1.2,-9],[20,1.2,-3],[24,1.2,-1.8]],0x22cc44);
+
+/* ===== Digester plant (Sistema 480): built in plan coords, rotated into place ===== */
+const BR=0x8a5a2b,GS=0xe6b800,PW=0x00b3b3,CN=0xb9bec6;
+zone('A · Digester plant',-35,19.75,36,39.5,tint(0xe8e1d2));
+zone('B · Gas handling & power',-34,-7.75,25,15.5,tint(0xf2ecc8));
+const DG=new THREE.Group();DG.rotation.y=Math.PI/2;DG.position.set(-52,0,37.5);S.add(DG);ROOT=DG;
+const pit=(id,sub,u,v,w,d,h,nl)=>{put(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(CN)),u,h/2+.1,v);
+  put(new THREE.Mesh(new THREE.BoxGeometry(w-.4,.06,d-.4),M(0x6b4a2a,{roughness:.9})),u,h+.12,v);
+  if(!nl)label(id,sub,4,u,h+1.8,v)};
+const sm=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+const cy=(r,h,c)=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),M(c));
+const U=i=>2.1+3*i,PT=[7,18.6,30.2];
+/* feed end */
+pit('T-101','Mixing tank · 15 m³',18.6,2.5,5,3,1.2);
+put(sm(1.6,.6,.8,0x3a3f47),22.6,.4,.5);label('Waste screen','',4,22.6,2.4,.5,.7);
+put(new THREE.Mesh(new THREE.ConeGeometry(1,.9,16),M(0x7a5a3a)),26,.55,-.8);label('Fresh waste','Cow dung addition',4,26,3.2,-.8,.7);
+PT.forEach((u,i)=>pit('T-102 × 3','Pretreatment · 6.1 m³ each',u,7.5,3.5,2.5,1.2,i!==1));
+pipe([[18.6,1.2,4],[18.6,1.2,5.2]],BR);pipe([[18.6,1.2,5.2],[7,1.2,5.2]],BR);pipe([[18.6,1.2,5.2],[30.2,1.2,5.2]],BR);
+PT.forEach(u=>pipe([[u,1.2,5.2],[u,1.2,6.25]],BR));
+/* 12 digesters in masonry trench */
+put(sm(36.8,.3,18.6,0xa7acb3),18.6,.15,20.1);
+const sh=new THREE.Shape();sh.absarc(0,0,1.1,0,Math.PI,false);sh.closePath();
+const dg=new THREE.ExtrudeGeometry(sh,{depth:16,bevelEnabled:false,curveSegments:24});dg.translate(0,0,-8);
+const lm=M(0x26403c,{roughness:.4});
+for(let i=0;i<12;i++){const u=U(i),p=PT[i>>2];
+  put(sm(2.2,.9,16,0x8f959e),u,.75,20);
+  put(new THREE.Mesh(dg,lm),u,1.2,20).scale.y=.5;
+  put(sm(.5,.25,.5,0x30343a),u,1.88,17);
+  pipe([[p,1.2,8.75],[p,1.2,10.2],[u,1.2,10.2],[u,1.2,12.2]],BR);
+  pipe([[u,1.2,28.2],[u,1.2,29.5]],BR);
+  pipe([[u,1.7,13.2],[u,2.4,13.2],[u,2.4,11]],GS)}
+label('BD-101 × 12','40 m³ each · 480 m³ total',4,18.6,4.4,20);
+label('CW-101','12 × 30 kg',4,U(0),3.4,17,.6);
+/* slurry tanks, pump, recycle, outlet */
+[6.5,18.6,30.7].forEach((u,i)=>pit('T-103','Bioslurry tanks · 144 m³',u,31.5,11.2,4,1.2,i!==1));
+pipe([[6.5,1.2,33.5],[6.5,1.2,34.6],[37.5,1.2,34.6]],BR);
+pipe([[18.6,1.2,33.5],[18.6,1.2,34.6]],BR);pipe([[30.7,1.2,33.5],[30.7,1.2,34.6]],BR);
+put(sm(1,.7,.8,0x444c58),-.6,.45,31.5);label('BP-101','Bioslurry pump',4,-.6,2.4,31.5,.7);
+pipe([[.9,1.2,31.5],[-.6,1.2,31.5],[-.6,1.2,2.5],[16.1,1.2,2.5]],BR);
+/* gas handling & power (P&ID) */
+pipe([[U(0),2.4,11],[40,2.4,11],[40,1.2,11],[50,1.2,11],[50,1.2,26]],GS);
+[[16,48],[20,47.8],[25,48.2]].forEach(a=>pipe([[50,1.2,a[0]],[a[1],1.2,a[0]]],GS));
+put(cy(.35,1,0x5b7fa8),41.5,.6,11);label('WT-101','Water trap',4,41.5,2.8,11,.6);
+put(sm(.6,.5,.5,0x2fae55),41.5,.35,9.4);label('MA-101','Micro-aerator',4,41.5,1.9,8.6,.6);
+pipe([[41.5,.6,9.65],[41.5,.6,10.65]],0x22cc44);
+put(cy(.45,2,0xc9a227),44,1.1,11);label('BF-101','H2S filter',4,44,4.2,11,.6);
+put(sm(1,.6,.6,0x444c58),46.6,.4,11);label('BT-101','Biogas blower',4,46.6,2.7,11,.6);
+put(cy(.15,.7,0xd02020),48.4,.45,11);label('PRV-102','Relief valve',4,48.4,4.0,11,.6);
+put(cy(.3,.5,0xb35c1e),47.5,.35,16);label('BB-101','Burner 3.4 kW',4,47.5,2.4,16,.6);
+put(sm(1,.8,1,0xb35c1e),47.3,.5,20);label('BPB-101','Burner 30 kW',4,47.3,2.6,20,.6);
+put(sm(2,1.3,1.2,0x2c7a4b),47.2,.75,25);label('G-101','Genset 8 kW',4,47.2,3,25,.6);
+put(sm(1,.7,.8,0x555e6b),43.6,.45,25);label('B-101','Battery',4,43.6,2.2,25,.6);
+put(sm(.8,1,.6,0x6b7480),40.8,.6,25);label('I-101','Inverter',4,40.8,2.6,25,.6);
+pipe([[46.2,1,25],[44.1,1,25]],PW);pipe([[43.1,1,25],[41.2,1,25]],PW);pipe([[40.4,1,25],[38.5,1,25]],PW);
+label('To power','consumers',4,38.5,2.2,27,.6);
+const fn=(w,d,u,v)=>put(new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),M(0x8a939e,{transparent:true,opacity:.3})),u,.7,v);
+fn(14,.06,45,7.5);fn(14,.06,45,28.5);fn(.06,21,38,18);fn(.06,21,52,18);
+ROOT=S;
+
+/* UI */
+document.getElementById('lg').innerHTML=[[P[4],'Digester plant'],[P[1],'Phase 1'],[P[2],'Phase 2'],[P[3],'Phase 3'],[P[0],'Optional']].map(a=>`<span><i class="d" style="background:${a[0]}"></i>${a[1]}</span>`).join('')+
+ [['#8a5a2b','Raw slurry'],['#2b59ff','Treated liquid'],['#ff8c1a','Solids'],['#22cc44','Air'],['#e020d0','Chemical'],['#e6b800','Biogas'],['#00b3b3','Power']].map(a=>`<span><i style="background:${a[0]}"></i>${a[1]}</span>`).join('');
+let goal=null,anim=true;const go=(p,t)=>goal={p:new V(...p),t:new V(...t)};ctl.addEventListener('start',()=>goal=null);
+const views=[['Whole system',[-38,62,92],[-11,0,11]],['Digester plant',[-64,36,70],[-35,0,20]],['Gas & power',[-36,17,12],[-34,1,-8]],['Treatment train',[10,22,26],[14,1,0]],['Lagoons',[18,13,31],[18,1,14]],['Reuse',[-20,13,40],[-3,1,19]]];
+const bt=document.getElementById('bt');
+views.forEach(v=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>go(v[1],v[2]);bt.appendChild(b)});
+[['Flow',b=>{anim=!anim;b.classList.toggle('on',anim)},1],['Rotate',b=>{ctl.autoRotate=!ctl.autoRotate;b.classList.toggle('on',ctl.autoRotate)},0]].forEach(([n,f,on])=>{
+  const b=document.createElement('button');b.textContent=n;if(on)b.classList.add('on');b.onclick=()=>f(b);bt.appendChild(b)});
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const clk=new THREE.Clock(),W=window;
+(function loop(){requestAnimationFrame(loop);const t=clk.getElapsedTime();
+  if(goal){cam.position.lerp(goal.p,.06);ctl.target.lerp(goal.t,.06);if(cam.position.distanceTo(goal.p)<.1)goal=null}
+  flows.forEach(f=>f.ps.forEach((s,i)=>{s.visible=anim;if(!anim)return;let d=(t*2.4+i*f.T/f.ps.length)%f.T,k=0;
+    while(k<f.lens.length-1&&d>f.lens[k]){d-=f.lens[k];k++}
+    s.position.lerpVectors(f.pts[k],f.pts[k+1],d/f.lens[k])}));
+  ctl.update();R.render(S,cam)})();
+</script></body></html>
